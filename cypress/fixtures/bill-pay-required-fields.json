@@ -1,0 +1,11 @@
+{
+  "name": "Payee name is required.",
+  "address": "Address is required.",
+  "city": "City is required.",
+  "state": "State is required.",
+  "zipCode": "Zip Code is required.",
+  "phoneNumber": "Phone number is required.",
+  "account-empty": "Account number is required.",
+  "verifyAccount-empty": "Account number is required.",
+  "amount-empty": "The amount cannot be empty."
+}
