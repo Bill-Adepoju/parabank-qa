@@ -1,6 +1,8 @@
 // @ts-check
 import eslint from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import pluginCypress from 'eslint-plugin-cypress';
+import pluginJest from 'eslint-plugin-jest';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -19,15 +21,46 @@ export default defineConfig(
       },
     },
     rules: {
-      // node:test's describe/it return promises that the runner itself tracks.
+      // Test runners track the promises their describe/it calls return.
       '@typescript-eslint/no-floating-promises': [
         'error',
         {
           allowForKnownSafeCalls: [
             { from: 'package', package: 'node:test', name: ['describe', 'it', 'test'] },
+            { from: 'package', package: '@jest/globals', name: ['describe', 'it', 'test'] },
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['api/**/*.ts'],
+    ...pluginJest.configs['flat/recommended'],
+    rules: {
+      ...pluginJest.configs['flat/recommended'].rules,
+      // Frisby's .expect() chains are assertions Jest cannot see.
+      'jest/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: [
+            'expect',
+            'expectSchema',
+            'frisby.**.expect',
+            'textEndpoint.**.expect',
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['cypress/**/*.ts'],
+    extends: [pluginCypress.configs.recommended],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      // Cypress chains are not promises; `.then()` callbacks return chainables by design.
+      '@typescript-eslint/no-confusing-void-expression': 'off',
+      // Chai assertions like `.to.be.true` are property reads.
+      '@typescript-eslint/no-unused-expressions': 'off',
     },
   },
   {
