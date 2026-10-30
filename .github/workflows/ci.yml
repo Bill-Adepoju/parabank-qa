@@ -1,5 +1,7 @@
 name: ci
 
+# Every PR and push: fast quality checks, then @smoke tests against our own ParaBank.
+
 on:
   pull_request:
   push:
@@ -8,7 +10,6 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch cancels the older, now-irrelevant run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -17,20 +18,18 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      CYPRESS_INSTALL_BINARY: 0 # not needed to lint or typecheck
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history so commitlint can read every commit in the PR.
           fetch-depth: 0
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - run: npm ci
 
-      # Hooks can be skipped locally (--no-verify), so CI enforces commit rules too.
       - name: Commit messages follow conventional commits
         if: github.event_name == 'pull_request'
         run: >
@@ -42,4 +41,47 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:unit
+
+  smoke:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      parabank:
+        image: parasoft/parabank@sha256:4a122c72f653edb979b1b84d98c5c7e938b43f22f9e46d8e041de759390982a4
+        ports:
+          - 8080:8080
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Cache Cypress binary
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+
+      - name: Wait for ParaBank and configure it
+        run: |
+          node scripts/wait-for-parabank.ts
+          node scripts/configure-parabank.ts
+
+      - run: npm run test:api:smoke
+      - run: npm run test:ui:smoke
+
+      - name: Build report
+        if: ${{ !cancelled() }}
+        run: npm run report
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: smoke-report
+          path: |
+            reports/ui-and-api
+            reports/raw/screenshots
+          retention-days: 14
