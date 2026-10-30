@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LoanResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["responseDate", "loanProviderName", "approved", "accountId"],
+  "properties": {
+    "responseDate": { "type": "integer", "minimum": 0 },
+    "loanProviderName": { "type": "string", "minLength": 1 },
+    "approved": { "type": "boolean" },
+    "message": { "type": "string" },
+    "accountId": { "type": ["integer", "null"] }
+  },
+  "if": { "properties": { "approved": { "const": true } } },
+  "then": { "properties": { "accountId": { "type": "integer" } } },
+  "else": {
+    "required": ["message"],
+    "properties": { "message": { "type": "string" }, "accountId": { "type": "null" } }
+  }
+}

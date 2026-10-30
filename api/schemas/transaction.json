@@ -1,0 +1,17 @@
+{
+  "$id": "transaction.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Transaction",
+  "description": "The OpenAPI spec says `date` is a date-time string; ParaBank actually returns epoch milliseconds. This schema follows the real API (see DEFECTS.md, PB-07).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "accountId", "type", "date", "amount", "description"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "accountId": { "type": "integer", "minimum": 1 },
+    "type": { "enum": ["Credit", "Debit"] },
+    "date": { "type": "integer", "minimum": 0 },
+    "amount": { "type": "number" },
+    "description": { "type": "string", "minLength": 1 }
+  }
+}
