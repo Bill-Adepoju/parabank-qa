@@ -1,0 +1,7 @@
+# Our own ParaBank, so tests never write to Parasoft's shared public demo and are not
+# broken by its database resets. Pinned by digest so every run tests the same build.
+services:
+  parabank:
+    image: parasoft/parabank@sha256:4a122c72f653edb979b1b84d98c5c7e938b43f22f9e46d8e041de759390982a4
+    ports:
+      - '8080:8080'

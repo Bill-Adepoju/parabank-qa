@@ -1,0 +1,12 @@
+{
+  "customer.firstName": "First name is required.",
+  "customer.lastName": "Last name is required.",
+  "customer.address.street": "Address is required.",
+  "customer.address.city": "City is required.",
+  "customer.address.state": "State is required.",
+  "customer.address.zipCode": "Zip Code is required.",
+  "customer.ssn": "Social Security Number is required.",
+  "customer.username": "Username is required.",
+  "customer.password": "Password is required.",
+  "repeatedPassword": "Password confirmation is required."
+}

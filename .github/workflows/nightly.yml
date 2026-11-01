@@ -1,0 +1,83 @@
+name: nightly
+
+# Full @regression run, nightly at 02:00 UTC and after every merge to main, so the
+# published report always reflects main. Publishes the report through pages.yml.
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      parabank:
+        image: parasoft/parabank@sha256:4a122c72f653edb979b1b84d98c5c7e938b43f22f9e46d8e041de759390982a4
+        ports:
+          - 8080:8080
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Cache Cypress binary
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+
+      - name: Wait for ParaBank and configure it
+        run: |
+          node scripts/wait-for-parabank.ts
+          node scripts/configure-parabank.ts
+
+      - run: npm run test:unit
+      - run: npm run test:api
+      # Runs even if API tests failed, so the report shows both layers.
+      - run: npm run test:ui
+        if: ${{ !cancelled() }}
+
+      - name: Build report and Pages index
+        if: ${{ !cancelled() }}
+        run: |
+          npm run report
+          npm run reports:index
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: regression-report
+          path: reports
+          retention-days: 30
+
+      # Raw JSON and screenshots stay in the artifact above; Pages gets the HTML only.
+      - name: Drop raw results before publishing
+        if: ${{ !cancelled() }}
+        run: rm -rf reports/raw
+
+      - name: Package report for Pages
+        if: ${{ !cancelled() }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: reports
+
+  publish:
+    needs: regression
+    if: ${{ !cancelled() && needs.regression.result != 'skipped' }}
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      pages: write
+      id-token: write
