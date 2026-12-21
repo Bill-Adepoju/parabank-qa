@@ -5,7 +5,7 @@
 
 UI and API tests for [ParaBank](https://github.com/parasoft/parabank), Parasoft's demo
 online bank: 33 Cypress tests, 29 Frisby API tests, one merged report, and
-**12 real defects found and documented** in [DEFECTS.md](DEFECTS.md).
+**13 real defects found and documented** in [DEFECTS.md](DEFECTS.md).
 
 ## What it tests
 

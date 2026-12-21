@@ -19,6 +19,7 @@ is fixed**, which tells us to update the test and this file.
 | PB-06 | Medium   | API    | An unknown account type returns HTTP 500 with an HTML error page          | `api/specs/accounts.spec.ts`                                         |
 | PB-10 | Medium   | API    | `/transfer` labels a plain-text body as `application/json`                | `api/specs/transfer.spec.ts`                                         |
 | PB-08 | Low      | UI     | Usernames over 20 characters are rejected as "already exists"             | `cypress/e2e/auth/register.cy.ts`                                    |
+| PB-13 | Low      | API    | A concurrent sign-up can succeed without showing the confirmation         | `api/specs/concurrency.spec.ts` (tolerated, too rare to assert)      |
 | PB-05 | Low      | API    | `createAccount` reports a balance of 0 for an account that holds $100     | `api/specs/accounts.spec.ts`                                         |
 | PB-03 | Low      | API+UI | A transfer of $0 is accepted and recorded                                 | `api/specs/transfer.spec.ts`, `cypress/e2e/transfers/transfer.cy.ts` |
 | PB-07 | Low      | API    | Dates are epoch milliseconds; the OpenAPI spec says ISO date-time strings | `api/specs/transactions.spec.ts`                                     |
@@ -53,7 +54,7 @@ Account numbers are predictable (they go up in steps of 111).
 
 **Steps:** submit 20 registrations with 20 different, unused usernames at the same time.
 **Expected:** 20 customers created.
-**Actual:** 40–60% are rejected with "This username already exists." At the same moment the server
+**Actual:** 40–75% are rejected with "This username already exists." At the same moment the server
 logs `EmptyResultDataAccessException` errors, which suggests the username check fails under
 load and falls back to "exists".
 
@@ -89,6 +90,20 @@ but the script hides them with the jQuery selector `#amount.errors`, which means
 **Actual:** `Content-Type: application/json` with the body
 `Successfully transferred $1 from account #…`. JSON clients (Frisby included) fail to parse
 it. Asking for `text/plain` returns 406. `/deposit` does the same.
+
+## PB-13 · A concurrent sign-up can succeed without confirming it · Low
+
+**Steps:** as PB-11, submit 20 registrations with different, unused usernames at the same time,
+in repeated rounds.
+**Expected:** each one either shows "Your account was created successfully" or a clear error.
+**Actual:** about 1 in 500 (1 of 300 and 1 of 800 in two probes) creates the account and logs the
+customer in, but shows the empty sign-up form with no confirmation. The page shows the
+customer's own name, so it is not another customer's session. A real user would likely sign up
+again and hit "already exists".
+
+**Found by:** a nightly run where one of 20 sign-ups was neither confirmed nor rejected. The
+concurrency test now classifies every response and fails only on an outcome nobody has seen
+before.
 
 ## PB-08 · Long usernames rejected as "already exists" · Low
 
